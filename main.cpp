@@ -5,7 +5,7 @@
 #include <string>
 #include <regex>
 
-const int COMBINATIONS = 8;
+constexpr int COMBINATIONS = 8;
 
 const std::string names[COMBINATIONS] = {
     "Light hit",
@@ -197,18 +197,22 @@ int main() {
         int* conditions = nullptr;
         if(conditionsSize > 0) {
             conditions = new int[conditionsSize];
+
+            bool problem = false;
             for(int i = 0; i < conditionsSize; i++) {
                 int number = std::stoi(split[1 + i]);
 
                 int index = indexOf(number);
                 if(index == -1) {
-                    printf("Value %s is not allowed\n", number);
-                    delete[] conditions;
+                    printf("Value %d is not allowed\n", number);
+                    problem = true;
                     break;
                 }
 
                 conditions[i] = index;
             }
+
+            if(problem) continue;
         }
 
         printResult(std::stoi(split[0]), conditionsSize, conditions);
