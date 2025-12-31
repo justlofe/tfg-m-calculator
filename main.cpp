@@ -2,8 +2,12 @@
 #include <queue>
 #include <unordered_map>
 #include <vector>
+#include <string>
+#include <regex>
 
-const std::string names[8] = {
+const int COMBINATIONS = 8;
+
+const std::string names[COMBINATIONS] = {
     "Light hit",
     "Medium hit",
     "Punch",
@@ -14,7 +18,7 @@ const std::string names[8] = {
     "Shrink"
 };
 
-constexpr int numbers[8] = {
+constexpr int numbers[COMBINATIONS] = {
     -3,
     -6,
     2,
@@ -24,6 +28,14 @@ constexpr int numbers[8] = {
     13,
     16
 };
+
+int indexOf(int value) {
+    for(int i = 0; i < COMBINATIONS; i++) {
+        if(numbers[i] == value) return i;
+    }
+
+    return -1;
+}
 
 std::vector<int> getSequence(int A) {
     static const std::unordered_map<int, std::vector<int>> solutions = {
@@ -50,12 +62,6 @@ std::vector<int> getSequence(int A) {
         {18, {16, 2}},              // 16 + 2 = 18
         {19, {16, 2, 2, -3, 2}},    // 16 + 2 + 2 + (-3) + 2 = 19
         {20, {16, 2, 2}},           // 16 + 2 + 2 = 20
-
-        // Numbers 21-30
-        {21, {16, 2, 2, 2, -3, 2}}, // 16 + 2 + 2 + 2 + (-3) + 2 = 21
-        {22, {16, 2, 2, 2}},        // 16 + 2 + 2 + 2 = 22
-        {23, {16, 7}},              // 16 + 7 = 23
-        {24, {16, 2, 2, 2, 2}},     // 16 + 2 + 2 + 2 + 2 = 24
         {25, {16, 7, 2}},           // 16 + 7 + 2 = 25
         {26, {13, 13}},             // 13 + 13 = 26
         {27, {13, 13, 2, -3, 2}},   // 13 + 13 + 2 + (-3) + 2 = 27
@@ -124,79 +130,87 @@ std::vector<int> getSequence(int A) {
     return result;
 }
 
-int loop() {
-    int finalNumber;
-    printf("Enter number to find: ");
-    std::cin >> finalNumber;
-
-    char yesOrNo;
-    printf("Is there any conditions? (y/n) ");
-    std::cin >> yesOrNo;
-
-    int* conditions = {nullptr};
-    int conditionsSize = 0;
-    if (yesOrNo == 'y') {
-        printf("Enter conditions count: ");
-        std::cin >> conditionsSize;
-        if (conditionsSize < 1 || conditionsSize > 3) {
-            printf("Count of conditions should be from 1 to 3!");
-            return -1;
-        }
-
-        conditions = new int[conditionsSize];
-        for (int i = 0; i < conditionsSize; ++i) {
-            printf("Condition %d: ", i + 1);
-            std::cin >> conditions[i];
-        }
-    }
-
+void printResult(const int finalNumber, int conditionsSize, int* conditions) {
     int numberToFind = finalNumber;
     if (conditionsSize != 0) {
         for (int i = 0; i < conditionsSize; ++i) {
-            numberToFind -= conditions[i];
+            numberToFind -= numbers[conditions[i]];
         }
     }
-
-    printf("Counting...\n");
     const std::vector<int> solution = getSequence(numberToFind);
 
     int idx = 0;
     for (const int value : solution) {
-        int index = 0;
-        for (int i = 0; i < 8; ++i) {
-            if (numbers[i] == value) {
-                index = i;
-                break;
-            }
-        }
-
-        printf("%d. %s (%s%d)\n", 1 + idx++, names[index].c_str(), value > 0 ? "+" : "", value);
+        printf("%d. %s (%s%d)\n", 1 + idx++, names[indexOf(value)].c_str(), value > 0 ? "+" : "", value);
     }
 
     if (conditionsSize != 0 && conditions != nullptr) {
         for (int j = conditionsSize - 1; j >= 0; --j) {
-            const int number = conditions[j];
-            int index = 0;
-            for (int i = 0; i < 8; ++i) {
-                if (numbers[i] == number) {
-                    index = i;
-                    break;
-                }
-            }
-
-            printf("%d. %s (%s%d)\n", static_cast<int>(solution.size()) + j + 1, names[index].c_str(), number > 0 ? "+" : "", number);
+            int index = conditions[j];
+            int number = numbers[index];
+            printf("%d. %s (%s%d)\n", static_cast<int>(solution.size()) + conditionsSize - j, names[index].c_str(), number > 0 ? "+" : "", number);
         }
     }
 
     if (conditionsSize != 0) delete[] conditions;
 
     printf("\n");
-    return 0;
+}
+
+
+std::vector<std::string> splitString(const std::string& str) {
+    std::regex ws_re("\\s+");
+    std::vector<std::string> result{
+        std::sregex_token_iterator(str.begin(), str.end(), ws_re, -1),
+        std::sregex_token_iterator()
+    };
+    
+    result.erase(
+        std::remove_if(result.begin(), result.end(),
+                       [](const std::string& s) { return s.empty(); }),
+        result.end()
+    );
+    
+    return result;
 }
 
 int main() {
-    int result = 0;
-    while (result == 0) {
-        result = loop();
+    printf("\n| Welcome to TFG-M Anvil calculator. Use such format to calculate the sequence of actions:\n");
+    printf("| > result first-condition second-condition third-condition. Example:\n");
+    printf("| > 42 -6 -6 -6\n");
+    printf("| For exit, type \"exit\" or simple do CTRL+C. Enjoy!\n");
+
+    while(true) {
+        std::string input;
+        printf("> ");
+        std::getline(std::cin, input);
+
+        if(input == "exit") {
+            printf("c u later! :)\n");
+            break;
+        }
+
+        auto split = splitString(input);
+        if(split.size() == 0) continue;
+
+        int conditionsSize = split.size() - 1;
+        int* conditions = nullptr;
+        if(conditionsSize > 0) {
+            conditions = new int[conditionsSize];
+            for(int i = 0; i < conditionsSize; i++) {
+                int number = std::stoi(split[1 + i]);
+
+                int index = indexOf(number);
+                if(index == -1) {
+                    printf("Value %s is not allowed\n", number);
+                    delete[] conditions;
+                    break;
+                }
+
+                conditions[i] = index;
+            }
+        }
+
+        printResult(std::stoi(split[0]), conditionsSize, conditions);
     }
 }
